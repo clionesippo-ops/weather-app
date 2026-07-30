@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 天気予報アプリ
 
-## Getting Started
+[OpenWeatherMap](https://openweathermap.org/api) の無料 API を使って、都市検索または現在地から天気予報を表示する Next.js アプリです。カレンダー（日付ピッカー）で日付を切り替えて、5日間の3時間ごと予報の中から該当日の気温・天気・湿度・降水確率を確認できます。
 
-First, run the development server:
+## 機能
+
+- 都市名検索 または 現在地取得による天気表示
+- 気温（最低/最高）・天気・湿度・降水確率の表示
+- 日付ピッカーで表示日を切り替え（3時間ごとの詳細も表示）
+- API キーはサーバー側 Route Handler 経由でのみ使用し、クライアントに公開しない
+
+## セットアップ
+
+### 1. 依存関係のインストール
+
+```bash
+npm install
+```
+
+### 2. API キーの設定
+
+[OpenWeatherMap](https://openweathermap.org/api) でアカウントを作成し、API キーを発行してください（発行後、有効化まで最大2時間ほどかかる場合があります）。
+
+`.env.local.example` を `.env.local` にコピーし、取得したキーを設定します。
+
+```bash
+cp .env.local.example .env.local
+```
+
+```
+OPENWEATHER_API_KEY=あなたのAPIキー
+```
+
+`.env.local` は `.gitignore` で除外されているため、リポジトリにはコミットされません。
+
+### 3. 開発サーバーの起動
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+[http://localhost:3000](http://localhost:3000) を開いて確認してください。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## デプロイ (Vercel)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. [Vercel](https://vercel.com) にログインし、このリポジトリを Import する
+2. Environment Variables に `OPENWEATHER_API_KEY` を設定する（Production / Preview / Development すべて）
+3. Deploy を実行する
 
-## Learn More
+## 使用技術
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Next.js (App Router) / TypeScript / Tailwind CSS
+- OpenWeatherMap Geocoding API / 5 Day / 3 Hour Forecast API
