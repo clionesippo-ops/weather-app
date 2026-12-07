@@ -4,12 +4,13 @@ import type { ForecastEntry, ForecastResponse } from "@/lib/weather-types";
 const FORECAST_URL = "https://api.openweathermap.org/data/2.5/forecast";
 
 type OwmForecastResponse = {
-  city: { name: string; country: string };
+  city: { name: string; country: string; timezone?: number };
   list: Array<{
     dt: number;
     dt_txt: string;
     main: { temp: number; temp_min: number; temp_max: number; humidity: number };
-    weather: Array<{ description: string; icon: string }>;
+    weather: Array<{ id: number; description: string; icon: string }>;
+    wind?: { speed: number };
     pop: number;
   }>;
 };
@@ -63,12 +64,18 @@ export async function GET(request: NextRequest) {
     tempMax: entry.main.temp_max,
     humidity: entry.main.humidity,
     pop: entry.pop,
+    windSpeed: entry.wind?.speed ?? 0,
+    weatherId: entry.weather[0]?.id ?? 800,
     description: entry.weather[0]?.description ?? "",
     icon: entry.weather[0]?.icon ?? "01d",
   }));
 
   const forecast: ForecastResponse = {
-    city: { name: data.city.name, country: data.city.country },
+    city: {
+      name: data.city.name,
+      country: data.city.country,
+      timezone: data.city.timezone ?? 0,
+    },
     list,
   };
 

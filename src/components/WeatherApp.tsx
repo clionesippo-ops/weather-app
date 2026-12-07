@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import type { ForecastResponse, GeocodeResult } from "@/lib/weather-types";
+import { getDayAdvice } from "@/lib/advice";
+import AiCommentCard from "@/components/AiCommentCard";
 
 type Location = {
   lat: number;
@@ -31,6 +33,8 @@ export default function WeatherApp() {
   const [location, setLocation] = useState<Location>(DEFAULT_LOCATION);
   const [cityInput, setCityInput] = useState("");
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
+  // forecast と同時に更新する「その予報の都市名」。AIひとことの再生成タイミングを予報と揃えるため
+  const [forecastLabel, setForecastLabel] = useState("");
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +55,7 @@ export default function WeatherApp() {
         if (cancelled) return;
 
         setForecast(data as ForecastResponse);
+        setForecastLabel(location.label);
 
         const availableDates = Array.from(
           new Set((data as ForecastResponse).list.map((e) => dateKey(e.dtText)))
@@ -89,6 +94,8 @@ export default function WeatherApp() {
       dayEntries.reduce((sum, e) => sum + e.humidity, 0) / dayEntries.length
     );
     const pop = Math.round(Math.max(...dayEntries.map((e) => e.pop)) * 100);
+    const windSpeed =
+      dayEntries.reduce((sum, e) => sum + e.windSpeed, 0) / dayEntries.length;
 
     const noonEntry =
       dayEntries.find((e) => e.dtText.endsWith("12:00:00")) ?? dayEntries[0];
@@ -100,8 +107,22 @@ export default function WeatherApp() {
       pop,
       description: noonEntry.description,
       icon: noonEntry.icon,
+      windSpeed,
+      weatherId: noonEntry.weatherId,
     };
   }, [dayEntries]);
+
+  const dayAdvice = useMemo(() => {
+    if (!daySummary) return null;
+    return getDayAdvice({
+      popPercent: daySummary.pop,
+      tempMax: daySummary.tempMax,
+      humidity: daySummary.humidity,
+      windSpeed: daySummary.windSpeed,
+      mainWeatherId: daySummary.weatherId,
+      weatherIds: dayEntries.map((e) => e.weatherId),
+    });
+  }, [daySummary, dayEntries]);
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -167,6 +188,8 @@ export default function WeatherApp() {
           都市を検索するか現在地を使って、日付ごとの天気予報を確認できます。
         </p>
       </header>
+
+      {forecast && <AiCommentCard city={forecastLabel} forecast={forecast} />}
 
       <form onSubmit={handleSearch} className="flex gap-2">
         <input
@@ -259,6 +282,43 @@ export default function WeatherApp() {
               </p>
             </div>
           </div>
+
+          {dayAdvice && (
+            <section aria-label="ひとことアドバイス" className="mt-5 flex flex-col gap-2">
+              {dayAdvice.umbrella?.level === "required" && (
+                <p className="rounded-lg bg-blue-600 px-4 py-3 text-center text-lg font-bold text-white shadow-sm dark:bg-blue-500">
+                  {dayAdvice.umbrella.text}
+                </p>
+              )}
+              {dayAdvice.umbrella?.level === "foldable" && (
+                <p className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
+                  {dayAdvice.umbrella.text}
+                </p>
+              )}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="rounded-lg bg-zinc-50 px-4 py-2 dark:bg-zinc-800">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">服装</p>
+                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-50">
+                    {dayAdvice.clothing.text}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-zinc-50 px-4 py-2 dark:bg-zinc-800">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">🧺 洗濯物</p>
+                  <p
+                    className={`text-sm font-medium ${
+                      dayAdvice.laundry.level === "indoor"
+                        ? "text-blue-700 dark:text-blue-300"
+                        : dayAdvice.laundry.level === "great"
+                          ? "text-emerald-700 dark:text-emerald-300"
+                          : "text-zinc-900 dark:text-zinc-50"
+                    }`}
+                  >
+                    {dayAdvice.laundry.text}
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
 
           <div className="mt-6 flex gap-3 overflow-x-auto pb-2">
             {dayEntries.map((entry) => (
